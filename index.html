@@ -1,0 +1,1486 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>HANEEN — A Little Universe Made for You</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;500;600;700&family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-deep: #060813;
+      --bg-navy: #0d1226;
+      --bg-indigo: #191838;
+      --lavender: #b8a4e8;
+      --rose: #f2bfd2;
+      --champagne: #ebd2a4;
+      --ivory: #f8f5f0;
+      --muted: #c8c4d8;
+      --glass: rgba(18, 22, 46, 0.58);
+      --glass-strong: rgba(25, 29, 58, 0.78);
+      --border: rgba(235, 210, 164, 0.22);
+      --border-soft: rgba(248, 245, 240, 0.14);
+      --shadow-glow: 0 20px 60px rgba(0, 0, 0, 0.55), 0 0 36px rgba(184, 164, 232, 0.14);
+      --radius-lg: 24px;
+      --radius-md: 18px;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      min-height: 100%;
+      background: radial-gradient(circle at 20% 15%, #1d193d 0%, var(--bg-navy) 42%, var(--bg-deep) 100%);
+      color: var(--ivory);
+      font-family: 'Tajawal', 'IBM Plex Sans Arabic', sans-serif;
+      font-size: 17px;
+      line-height: 1.85;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, .font-title {
+      font-family: 'Alexandria', 'IBM Plex Sans Arabic', sans-serif;
+      letter-spacing: -0.01em;
+    }
+
+    /* Sky Canvas & Ambient Glows */
+    #sky-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 40;
+      pointer-events: none;
+    }
+
+    .ambient-orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(90px);
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0.32;
+      transition: transform 1.4s var(--ease-out), opacity 1.2s ease;
+    }
+    .orb-1 { width: 340px; height: 340px; top: -90px; right: -80px; background: #6f4fa8; }
+    .orb-2 { width: 300px; height: 300px; bottom: -80px; left: -70px; background: #c97da0; }
+    .orb-3 { width: 240px; height: 240px; top: 45%; left: 50%; transform: translate(-50%, -50%); background: #9c7c48; opacity: 0.14; }
+
+    /* Loader */
+    #preloader {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: radial-gradient(circle at center, #141733 0%, #060813 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      transition: opacity 0.8s ease, visibility 0.8s ease;
+    }
+    #preloader.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    .loader-ring {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(235, 210, 164, 0.2);
+      border-top-color: var(--champagne);
+      animation: spin 1.3s linear infinite;
+    }
+    .loader-text { color: var(--champagne); font-size: 0.98rem; letter-spacing: 0.08em; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Top Bar & Progress */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      backdrop-filter: blur(16px);
+      background: rgba(8, 11, 24, 0.68);
+      border-bottom: 1px solid var(--border-soft);
+      padding: 12px 18px;
+    }
+    .topbar-inner {
+      max-width: 920px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand-mini {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.9rem;
+      color: var(--champagne);
+      white-space: nowrap;
+    }
+    .progress-track {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      max-width: 440px;
+    }
+    .step-dot {
+      flex: 1;
+      height: 7px;
+      border-radius: 999px;
+      border: none;
+      background: rgba(248, 245, 240, 0.14);
+      cursor: pointer;
+      transition: all 0.35s var(--ease-out);
+      position: relative;
+    }
+    .step-dot.done { background: linear-gradient(90deg, var(--lavender), var(--rose)); }
+    .step-dot.active {
+      background: linear-gradient(90deg, var(--champagne), var(--rose));
+      box-shadow: 0 0 12px rgba(235, 210, 164, 0.75);
+      transform: scaleY(1.35);
+    }
+    .audio-controls { display: flex; align-items: center; gap: 8px; }
+    .icon-btn {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      color: var(--ivory);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 0.85rem;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.2s ease, background 0.25s ease, border-color 0.25s ease;
+    }
+    .icon-btn:hover { background: var(--glass-strong); border-color: var(--champagne); }
+    .icon-btn:active { transform: scale(0.96); }
+    .icon-btn.active { border-color: var(--rose); color: var(--rose); }
+
+    /* Main Stage */
+    .app-shell {
+      position: relative;
+      z-index: 10;
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 28px 18px 96px;
+      min-height: calc(100vh - 64px);
+    }
+
+    .stage-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+      min-height: 38px;
+    }
+    .stage-badge {
+      font-size: 0.88rem;
+      color: var(--lavender);
+      background: rgba(184, 164, 232, 0.12);
+      border: 1px solid rgba(184, 164, 232, 0.28);
+      padding: 5px 14px;
+      border-radius: 999px;
+    }
+
+    /* Pages & Transitions */
+    .page {
+      display: none;
+      opacity: 0;
+      transform: translateY(28px) scale(0.985);
+      filter: blur(6px);
+      transition: opacity 0.7s var(--ease-out), transform 0.75s var(--ease-out), filter 0.7s var(--ease-out);
+    }
+    .page.active { display: block; }
+    .page.visible { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+
+    .glass-card {
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: clamp(22px, 4vw, 44px);
+      box-shadow: var(--shadow-glow);
+    }
+
+    .page-title {
+      font-size: clamp(1.65rem, 4vw, 2.5rem);
+      color: var(--champagne);
+      margin-bottom: 6px;
+      text-align: center;
+    }
+    .page-subtitle {
+      text-align: center;
+      color: var(--rose);
+      font-size: 1rem;
+      letter-spacing: 0.04em;
+      margin-bottom: 26px;
+    }
+
+    /* Buttons */
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: linear-gradient(135deg, var(--champagne) 0%, var(--rose) 100%);
+      color: #151226;
+      font-family: 'Alexandria', sans-serif;
+      font-weight: 600;
+      font-size: 1rem;
+      border: none;
+      border-radius: 999px;
+      padding: 14px 30px;
+      cursor: pointer;
+      box-shadow: 0 10px 30px rgba(242, 191, 210, 0.28);
+      transition: transform 0.25s var(--ease-out), box-shadow 0.25s ease;
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 14px 38px rgba(235, 210, 164, 0.42); }
+    .btn-primary:active { transform: scale(0.97); }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: rgba(248, 245, 240, 0.07);
+      color: var(--ivory);
+      border: 1px solid var(--border-soft);
+      border-radius: 999px;
+      padding: 11px 22px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+    .btn-secondary:hover { border-color: var(--champagne); background: rgba(235, 210, 164, 0.12); }
+    .btn-secondary:active { transform: scale(0.97); }
+
+    .nav-actions {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      margin-top: 30px;
+      flex-wrap: wrap;
+    }
+
+    /* Page 1: Beginning */
+    .hero-box {
+      text-align: center;
+      padding: clamp(32px, 7vw, 72px) 16px;
+    }
+    .hero-name {
+      font-size: clamp(2.8rem, 10vw, 5.2rem);
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      background: linear-gradient(120deg, var(--ivory) 0%, var(--champagne) 48%, var(--rose) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      opacity: 0;
+      transform: translateY(18px);
+      transition: all 1.1s var(--ease-out);
+      margin-bottom: 24px;
+    }
+    .hero-line {
+      font-size: clamp(1.08rem, 2.5vw, 1.38rem);
+      color: var(--ivory);
+      max-width: 600px;
+      margin: 0 auto 14px;
+      opacity: 0;
+      transform: translateY(14px);
+      transition: all 1s var(--ease-out);
+    }
+    .hero-line.sub { color: var(--rose); font-size: clamp(1rem, 2.2vw, 1.22rem); margin-bottom: 36px; }
+    .hero-show .hero-name { opacity: 1; transform: translateY(0); }
+    .hero-show .hero-line:nth-of-type(1) { opacity: 1; transform: translateY(0); transition-delay: 0.35s; }
+    .hero-show .hero-line:nth-of-type(2) { opacity: 1; transform: translateY(0); transition-delay: 0.75s; }
+    .hero-cta-wrap { opacity: 0; transform: translateY(14px); transition: all 0.9s var(--ease-out) 1.1s; }
+    .hero-show .hero-cta-wrap { opacity: 1; transform: translateY(0); }
+
+    /* Page 2: Special Day & Cake */
+    .letter-body {
+      font-size: clamp(1.03rem, 2.2vw, 1.18rem);
+      color: var(--ivory);
+      white-space: pre-line;
+      text-align: right;
+      padding: 8px 4px;
+    }
+    .cake-section {
+      margin-top: 34px;
+      padding: 28px 18px;
+      border-radius: var(--radius-md);
+      background: radial-gradient(circle at center, rgba(235, 210, 164, 0.14), rgba(13, 18, 38, 0.55));
+      border: 1px solid rgba(235, 210, 164, 0.25);
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .cake-glow {
+      position: absolute;
+      inset: -30%;
+      background: radial-gradient(circle, rgba(242, 191, 210, 0.22), transparent 65%);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.9s ease;
+    }
+    .cake-section.lit-wish .cake-glow { opacity: 1; }
+    .cake-stage {
+      position: relative;
+      width: 240px;
+      height: 175px;
+      margin: 0 auto 16px;
+    }
+    .cake-layer-bottom {
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 210px;
+      height: 62px;
+      border-radius: 16px 16px 22px 22px;
+      background: linear-gradient(180deg, #4f2d5c 0%, #2c193b 100%);
+      border: 1px solid rgba(235, 210, 164, 0.35);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+    }
+    .cake-layer-top {
+      position: absolute;
+      bottom: 62px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 156px;
+      height: 46px;
+      border-radius: 16px 16px 12px 12px;
+      background: linear-gradient(180deg, #e7b5c8 0%, #b57b9e 100%);
+      border: 1px solid rgba(255, 245, 248, 0.45);
+    }
+    .candles-row {
+      position: absolute;
+      bottom: 108px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 24px;
+    }
+    .candle {
+      width: 14px;
+      height: 44px;
+      border-radius: 6px;
+      background: repeating-linear-gradient(45deg, var(--champagne), var(--champagne) 6px, #fff 6px, #fff 12px);
+      border: none;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.25s ease;
+    }
+    .candle:hover { transform: translateY(-3px); }
+    .flame {
+      position: absolute;
+      top: -20px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 13px;
+      height: 20px;
+      border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%;
+      background: radial-gradient(circle at 50% 70%, #fff7c2 15%, #ffb347 55%, #ff6b8b 100%);
+      box-shadow: 0 0 18px #ffd27d, 0 0 32px rgba(255, 166, 128, 0.75);
+      animation: flicker 0.55s ease-in-out infinite alternate;
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+    .candle.blown .flame { opacity: 0; transform: translateX(-50%) scale(0.2); }
+    .smoke {
+      position: absolute;
+      top: -26px;
+      left: 50%;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: rgba(248, 245, 240, 0.55);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .candle.blown .smoke { animation: smokeRise 1.2s ease-out forwards; }
+    @keyframes flicker {
+      from { transform: translateX(-50%) scale(0.94) rotate(-3deg); }
+      to { transform: translateX(-50%) scale(1.08) rotate(3deg); }
+    }
+    @keyframes smokeRise {
+      0% { opacity: 0.7; transform: translate(-50%, 0) scale(0.7); }
+      100% { opacity: 0; transform: translate(8px, -36px) scale(2.4); }
+    }
+    .cake-status { color: var(--champagne); font-size: 1rem; margin-bottom: 12px; }
+
+    /* Page 3: Secret Box Game */
+    .game-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 20px;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+    .boxes-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    @media (max-width: 600px) { .boxes-grid { grid-template-columns: 1fr; } }
+    .gift-box {
+      background: linear-gradient(160deg, rgba(184, 164, 232, 0.16), rgba(242, 191, 210, 0.08));
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 26px 14px;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.3s var(--ease-out), border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+    .gift-box:hover:not(:disabled) {
+      transform: translateY(-6px);
+      border-color: var(--champagne);
+      box-shadow: 0 14px 30px rgba(235, 210, 164, 0.18);
+    }
+    .gift-box:disabled { opacity: 0.6; cursor: default; }
+    .gift-emoji { font-size: 2.3rem; display: block; margin-bottom: 8px; }
+    .challenge-panel {
+      background: rgba(11, 15, 34, 0.72);
+      border: 1px solid rgba(235, 210, 164, 0.28);
+      border-radius: var(--radius-md);
+      padding: 22px;
+      min-height: 150px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 14px;
+    }
+    .mini-choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+    .chip-btn {
+      background: rgba(248, 245, 240, 0.08);
+      border: 1px solid var(--border);
+      color: var(--ivory);
+      border-radius: 999px;
+      padding: 9px 18px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+    .chip-btn:hover { background: rgba(235, 210, 164, 0.2); border-color: var(--champagne); }
+    .crown-banner {
+      padding: 24px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(235, 210, 164, 0.18), rgba(242, 191, 210, 0.16));
+      border: 1px solid var(--champagne);
+      text-align: center;
+    }
+    .crown-title { font-size: 1.7rem; color: var(--champagne); margin-bottom: 8px; }
+
+    /* Page 4: Letters */
+    .letters-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+    .letter-card {
+      background: linear-gradient(165deg, rgba(28, 32, 64, 0.78), rgba(14, 17, 36, 0.85));
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      cursor: pointer;
+      text-align: right;
+      transition: transform 0.3s var(--ease-out), border-color 0.3s ease;
+    }
+    .letter-card:hover { transform: translateY(-4px); border-color: var(--champagne); }
+    .letter-card.opened { border-color: var(--rose); background: linear-gradient(165deg, rgba(72, 42, 78, 0.55), rgba(18, 21, 44, 0.85)); }
+    .letter-num { font-size: 0.82rem; color: var(--champagne); margin-bottom: 6px; }
+    .letter-heading { font-family: 'Alexandria', sans-serif; font-size: 1.08rem; color: var(--ivory); }
+    .letter-status { font-size: 0.84rem; color: var(--rose); margin-top: 10px; display: block; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(4, 6, 15, 0.78);
+      backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      width: 100%;
+      max-width: 560px;
+      background: var(--glass-strong);
+      border: 1px solid var(--champagne);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      box-shadow: var(--shadow-glow);
+      animation: popIn 0.38s var(--ease-out);
+      max-height: 85vh;
+      overflow-y: auto;
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.92) translateY(12px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .modal-title { font-size: 1.35rem; color: var(--champagne); margin-bottom: 14px; }
+    .modal-text { white-space: pre-line; color: var(--ivory); font-size: 1.05rem; margin-bottom: 22px; }
+
+    /* Page 5: Time Capsule */
+    .watch-wrap {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 18px;
+    }
+    .golden-watch {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      border: 2.5px solid var(--champagne);
+      background: radial-gradient(circle at 30% 30%, rgba(235, 210, 164, 0.25), rgba(12, 16, 36, 0.9));
+      box-shadow: 0 0 32px rgba(235, 210, 164, 0.28);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .hand-hour, .hand-minute {
+      position: absolute;
+      bottom: 50%;
+      left: 50%;
+      transform-origin: bottom center;
+      border-radius: 999px;
+      background: var(--champagne);
+    }
+    .hand-hour { width: 3.5px; height: 24px; animation: tickHour 24s linear infinite; }
+    .hand-minute { width: 2px; height: 34px; background: var(--rose); animation: tickMin 6s linear infinite; }
+    @keyframes tickHour { to { transform: rotate(360deg); } }
+    @keyframes tickMin { to { transform: rotate(360deg); } }
+
+    .capsule-note {
+      background: rgba(11, 15, 34, 0.55);
+      border-right: 3px solid var(--champagne);
+      border-radius: 14px;
+      padding: 18px 20px;
+      white-space: pre-line;
+      margin-bottom: 24px;
+      font-size: 1.03rem;
+    }
+    .envelopes-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+    }
+    .envelope-card {
+      background: rgba(16, 20, 44, 0.72);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .envelope-card label { font-family: 'Alexandria', sans-serif; color: var(--champagne); font-size: 1rem; }
+    .envelope-card textarea {
+      width: 100%;
+      min-height: 110px;
+      resize: vertical;
+      border-radius: 12px;
+      border: 1px solid var(--border-soft);
+      background: rgba(5, 7, 18, 0.7);
+      color: var(--ivory);
+      font-family: inherit;
+      font-size: 0.98rem;
+      padding: 12px;
+      outline: none;
+    }
+    .envelope-card textarea:focus { border-color: var(--rose); }
+    .saved-badge { font-size: 0.84rem; color: #9be7c4; min-height: 20px; }
+
+    /* Page 6: Finale */
+    .finale-box {
+      text-align: center;
+      padding: 20px 6px;
+    }
+    .heart-canvas-wrap {
+      width: min(320px, 84vw);
+      height: 250px;
+      margin: 0 auto 14px;
+    }
+    #heart-canvas { width: 100%; height: 100%; }
+    .finale-name {
+      font-size: clamp(2.2rem, 7vw, 3.6rem);
+      letter-spacing: 0.16em;
+      color: var(--champagne);
+      margin-bottom: 14px;
+    }
+    .finale-message {
+      white-space: pre-line;
+      max-width: 620px;
+      margin: 0 auto 24px;
+      font-size: clamp(1.02rem, 2.2vw, 1.18rem);
+    }
+    .finale-quote {
+      font-family: 'Alexandria', sans-serif;
+      font-size: clamp(1.2rem, 3.2vw, 1.75rem);
+      color: var(--rose);
+      margin-bottom: 12px;
+    }
+    .signature { color: var(--champagne); font-style: italic; margin-bottom: 28px; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(24, 28, 56, 0.94);
+      border: 1px solid var(--champagne);
+      color: var(--ivory);
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-size: 0.92rem;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 80;
+      transition: all 0.35s var(--ease-out);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 520px) {
+      .brand-mini span { display: none; }
+      .icon-btn { padding: 7px 10px; font-size: 0.8rem; }
+    }
+  </style>
+</head>
+<body>
+  <div id="preloader">
+    <div class="loader-ring"></div>
+    <div class="loader-text">نُعدّ عالم حنين…</div>
+  </div>
+
+  <canvas id="sky-canvas"></canvas>
+  <canvas id="confetti-canvas"></canvas>
+  <div class="ambient-orb orb-1"></div>
+  <div class="ambient-orb orb-2"></div>
+  <div class="ambient-orb orb-3"></div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-mini">✦ <span>HANEEN</span></div>
+      <div class="progress-track" id="progress-track" aria-label="مؤشر مراحل الرحلة"></div>
+      <div class="audio-controls">
+        <button class="icon-btn" id="music-btn" type="button" aria-pressed="false">🎵 موسيقى</button>
+        <button class="icon-btn" id="sfx-btn" type="button" aria-pressed="false">🔊 صوت</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-shell">
+    <div class="stage-header">
+      <button class="btn-secondary" id="back-btn" type="button">→ الصفحة السابقة</button>
+      <div class="stage-badge" id="stage-badge">المرحلة 1 من 6</div>
+    </div>
+
+    <!-- Page 1 -->
+    <section class="page" id="page-1" data-title="بداية الحكاية ✨">
+      <div class="glass-card hero-box" id="hero-box">
+        <div class="hero-name">HANEEN</div>
+        <p class="hero-line">“في هذا اليوم، لم يكن مجرد يوم عادي… كان اليوم الذي جاءت فيه حنين إلى هذا العالم.”</p>
+        <p class="hero-line sub">“فيه شخص يستحق أن يكون له عالم كامل من الفرح… واليوم هذا العالم لكِ.”</p>
+        <div class="hero-cta-wrap">
+          <button class="btn-primary" id="enter-btn" type="button">افتحي هديتك يا حنين ✨</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Page 2 -->
+    <section class="page" id="page-2" data-title="اليوم الذي أضاء العالم 🎂">
+      <div class="glass-card">
+        <h1 class="page-title">اليوم الذي أضاء العالم 🎂</h1>
+        <p class="page-subtitle">Your Special Day</p>
+        <div class="letter-body">حنين، يا حلوة الأيام ويا أجمل أقدارها…
+
+كل عام وأنتِ بخير يا أختي، كل عام وأنتِ فرحة البيت وقطعة من القلب.
+اليوم كبرتي سنة، وكبر معكِ جمال روحك وحلاوة أيامك، وصرتِ أحلى من تكبر، وأجمل من كل سنة فاتت.
+
+يمكن الأيام تمشي بسرعة، ويمكن أحيانًا ما ننتبه كيف تكبرين قدام عيوننا، لكن مهما كبرتي بتظلين أختي الصغيرة اللي لها مكان ما يشبهه أي مكان في قلبي.
+
+أتمنى لكِ سنة مليانة أشياء تشبه قلبك؛ ضحكات من قلبك، أحلام تتحقق، وأيام حلوة ما تنتهي.
+الله يجعل عمرك كله سعادة، ويحفظ لكِ قلبك وروحك، ويكتب لكِ من الخير أجمله ومن الفرح أكثره.
+
+وجودك في حياتنا نعمة، ووجودك في هذا العالم بحد ذاته شيء جميل.
+كل عام وأنتِ حنين، وكل عام والدنيا أحلى بوجودك.</div>
+
+        <div class="cake-section" id="cake-section">
+          <div class="cake-glow"></div>
+          <p class="cake-status" id="cake-status">اضغطي على الشموع لإطفاؤها وتمنّي أمنية جميلة 🕯️</p>
+          <div class="cake-stage">
+            <div class="candles-row" id="candles-row">
+              <button class="candle" type="button" aria-label="إطفاء الشمعة الأولى"><span class="flame"></span><span class="smoke"></span></button>
+              <button class="candle" type="button" aria-label="إطفاء الشمعة الثانية"><span class="flame"></span><span class="smoke"></span></button>
+              <button class="candle" type="button" aria-label="إطفاء الشمعة الثالثة"><span class="flame"></span><span class="smoke"></span></button>
+            </div>
+            <div class="cake-layer-top"></div>
+            <div class="cake-layer-bottom"></div>
+          </div>
+          <button class="btn-secondary" id="relight-btn" type="button" style="display:none;">إعادة إشعال الشموع</button>
+        </div>
+
+        <div class="nav-actions">
+          <button class="btn-primary next-btn" type="button">الانتقال إلى المرحلة التالية ←</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Page 3 -->
+    <section class="page" id="page-3" data-title="اختبري حظك يا حنين 🎮">
+      <div class="glass-card">
+        <h1 class="page-title">صندوق حنين السري 🎮</h1>
+        <p class="page-subtitle">A Little Birthday Game</p>
+
+        <div class="game-meta">
+          <span id="game-progress">التحدي 0 من 5</span>
+          <button class="btn-secondary" id="reset-game-btn" type="button" style="padding:6px 14px; font-size:0.85rem;">إعادة اللعب</button>
+        </div>
+
+        <div class="boxes-grid" id="boxes-grid">
+          <button class="gift-box" data-box="0" type="button"><span class="gift-emoji">🎁</span>الصندوق الأول</button>
+          <button class="gift-box" data-box="1" type="button"><span class="gift-emoji">🎀</span>الصندوق الثاني</button>
+          <button class="gift-box" data-box="2" type="button"><span class="gift-emoji">✨</span>الصندوق الثالث</button>
+        </div>
+
+        <div class="challenge-panel" id="challenge-panel">
+          <p style="color:var(--muted);">اختاري أحد الصناديق الثلاثة لتبدئي رحلة التحديات الخمسة.</p>
+        </div>
+
+        <div id="game-complete" style="display:none; margin-top:18px;" class="crown-banner">
+          <div class="crown-title">ملكة هذا اليوم 👑</div>
+          <p>انتهت اللعبة، لكن المفاجآت الحلوة لسه ما انتهت.</p>
+        </div>
+
+        <div class="nav-actions">
+          <button class="btn-primary next-btn" type="button">الانتقال إلى الرسائل ←</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Page 4 -->
+    <section class="page" id="page-4" data-title="أشياء يمكن ما قلتها لكِ 💌">
+      <div class="glass-card">
+        <h1 class="page-title">أشياء يمكن ما قلتها لكِ 💌</h1>
+        <p class="page-subtitle">Letters From Your Brother</p>
+        <div class="letters-grid" id="letters-grid"></div>
+        <div class="nav-actions">
+          <button class="btn-primary next-btn" type="button">الانتقال إلى كبسولة الزمن ←</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Page 5 -->
+    <section class="page" id="page-5" data-title="كبسولة الزمن ⏳">
+      <div class="glass-card">
+        <h1 class="page-title">رسالة من اليوم… إلى حنين في المستقبل ⏳</h1>
+        <p class="page-subtitle">A Letter to Your Future Self</p>
+
+        <div class="watch-wrap">
+          <div class="golden-watch" aria-hidden="true">
+            <div class="hand-hour"></div>
+            <div class="hand-minute"></div>
+          </div>
+        </div>
+
+        <div class="capsule-note">يا حنين المستقبل…
+
+إذا كنتِ تقرئين هذه الكلمات بعد سنة أو سنتين أو حتى عشر سنوات، أتمنى أنكِ وصلتِ لأشياء كنتِ تحلمين فيها.
+أتمنى أنكِ ما زلتِ تضحكين من قلبك، وأن الحياة أعطتكِ من جمالها الكثير.
+
+لا تنسي البنت الصغيرة اللي كانت تحلم، ولا تنسي أن كل خطوة صغيرة أخذتيها كانت تستحق الفخر.
+أتمنى أن تكوني سعيدة، وأن تكون أيامك مليئة بالرضا والطمأنينة.
+
+ومن أخوك، تذكري دائمًا أن لكِ مكانًا خاصًا في قلبه، مهما تغيرت الأيام وكبرت السنين.</div>
+
+        <div class="envelopes-grid">
+          <div class="envelope-card">
+            <label for="wish-input">✉️ أمنية للسنة القادمة</label>
+            <textarea id="wish-input" placeholder="اكتبي أمنيتك هنا…"></textarea>
+            <button class="btn-secondary save-capsule-btn" data-key="wish" type="button">حفظ في جهازي</button>
+            <span class="saved-badge" id="status-wish"></span>
+          </div>
+          <div class="envelope-card">
+            <label for="dream-input">🌟 حلم أتمنى تحقيقه</label>
+            <textarea id="dream-input" placeholder="اكتبي حلمك هنا…"></textarea>
+            <button class="btn-secondary save-capsule-btn" data-key="dream" type="button">حفظ في جهازي</button>
+            <span class="saved-badge" id="status-dream"></span>
+          </div>
+          <div class="envelope-card">
+            <label for="future-input">🕰️ رسالة أتركها لنفسي في المستقبل</label>
+            <textarea id="future-input" placeholder="اكتبي رسالتك لنفسك…"></textarea>
+            <button class="btn-secondary save-capsule-btn" data-key="future" type="button">حفظ في جهازي</button>
+            <span class="saved-badge" id="status-future"></span>
+          </div>
+        </div>
+
+        <div class="nav-actions">
+          <button class="btn-primary next-btn" type="button">الانتقال إلى المفاجأة الأخيرة ←</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Page 6 -->
+    <section class="page" id="page-6" data-title="أجمل هدية هي وجودك ❤️">
+      <div class="glass-card finale-box">
+        <div class="heart-canvas-wrap">
+          <canvas id="heart-canvas"></canvas>
+        </div>
+        <div class="finale-name">HANEEN</div>
+        <div class="finale-message">وإلى هنا تنتهي رحلتنا الصغيرة…
+لكن حكايتك الحلوة لسه في بدايتها.
+
+يا حنين، يا أختي الوحيدة، ويا قطعة من قلبي…
+أتمنى أن تكبر أحلامك قبل سنوات عمرك، وأن تكون كل سنة قادمة أجمل من اللي قبلها.
+لا تستعجلي الأيام، عيشيها بكل تفاصيلها، افرحي، احلمي، وكوني دائمًا أنتِ.
+
+يمكن ما أعرف أعبّر كل مرة عن مكانتك عندي، لكن حبيت أسوي لكِ هذا العالم الصغير عشان أقول لكِ إنك غالية، وإن يوم ميلادك يستحق احتفالًا مختلفًا.
+
+كل عام وأنتِ بخير يا حنين.
+من أخوك، اللي مهما كبرتي بتظلين أخته الصغيرة.</div>
+        <div class="finale-quote">“العالم محظوظ لأنه عرفك… وأنا محظوظ أكثر لأنك أختي.”</div>
+        <div class="signature">With Love, Your Brother</div>
+        <div class="nav-actions">
+          <button class="btn-primary" id="replay-btn" type="button">شاهدي المفاجأة مرة أخرى ↺</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Letter Modal -->
+  <div class="modal-backdrop" id="letter-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-box">
+      <h3 class="modal-title" id="modal-title"></h3>
+      <div class="modal-text" id="modal-text"></div>
+      <div style="text-align:left;">
+        <button class="btn-primary" id="close-modal-btn" type="button">إغلاق الرسالة</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'haneen_universe_v1';
+      const TOTAL_PAGES = 6;
+
+      const LETTERS = [
+        {
+          num: 'الرسالة الأولى',
+          title: 'شيء أحبّه فيكِ',
+          body: 'أكثر شيء أحبّه فيكِ أنكِ تضيفين للبيت روحًا ما تتكرر. وجودك لحاله يغيّر ثقل اليوم، وضحكتك الصغيرة تكفي تردّ الطمأنينة لأي مكان تدخلينه.'
+        },
+        {
+          num: 'الرسالة الثانية',
+          title: 'مهما كبرتي',
+          body: 'مهما كبرتي وتغيّرت أدوار الحياة، بتظلين في عيني أختي الصغيرة اللي أفرح بكل خطوة تخطيها، وأسعد لحظاتي لما أشوفك تكبرين وتقتربين من أحلامك.'
+        },
+        {
+          num: 'الرسالة الثالثة',
+          title: 'دعوة من قلبي',
+          body: 'اللهم ارزق حنين صحةً لا تزول، وراحة بال لا تنقطع، وتوفيقًا يفتح لها أبواب الخير من حيث لا تحتسب، واجعل أيامها أخف وأجمل مما تتمنى.'
+        },
+        {
+          num: 'الرسالة الرابعة',
+          title: 'لو نسيتِ يومًا…',
+          body: 'لو مرّ عليكِ يوم وشككتِ في نفسك، تذكّري إنكِ تستاهلين الحب والفرح والنجاح. لا تقللي من قيمتك أبدًا؛ أنتِ أعمق وأجمل من أي لحظة تعب عابرة.'
+        },
+        {
+          num: 'الرسالة الخامسة',
+          title: 'رسالة لا تنتهي',
+          body: 'مو كل الحكايات تحتاج نهاية، وبعض الناس وجودهم في حياتنا يختصر كل الكلام.\n\n“بعض الأشخاص لا تكفيهم هدية، لأن وجودهم في حياتنا هو الهدية نفسها.”'
+        }
+      ];
+
+      const CHALLENGES = [
+        {
+          type: 'star',
+          prompt: 'اختاري نجمة تتمنين أن تتحقق أمنيتها:',
+          options: ['✦ نجمة الفرح', '✧ نجمة التوفيق', '✦ نجمة السفر والدهشة'],
+          reply: 'تم إرسال أمنيتك إلى السماء… نجمتك صارت ألمع الآن.'
+        },
+        {
+          type: 'note',
+          prompt: 'افتحي رسالة مخفية من أخوك:',
+          options: ['اكشفي الرسالة المخفية'],
+          reply: '«أنتِ دائمًا أول اسم يخطر ببالي لما أسمع أغنية حلوة أو أشوف منظر يسرّ العين.»'
+        },
+        {
+          type: 'mood',
+          prompt: 'اختاري لونًا يمثل مزاجك اليوم:',
+          options: ['💜 بنفسجي هادئ', '🌸 وردي باهت', '🥂 شامبين ذهبي'],
+          reply: 'اختيار يليق بيومك… مزاجك اليوم يستحق كل هذا اللطف.'
+        },
+        {
+          type: 'heart',
+          prompt: 'اضغطي على القلب لتكتشفي رسالة سرية:',
+          options: ['❤️ اضغطي على القلب'],
+          reply: '«مهما كبرنا وانشغلنا، بظل السند اللي يوقف معكِ بدون ما تطلبين.»'
+        },
+        {
+          type: 'gift',
+          prompt: 'اختاري هدية من ثلاث هدايا خيالية:',
+          options: ['☁️ غيمة تمطر قهوة وراحة', '📚 مكتبة أحلام لا تنتهي', '🌙 تذكرة ليلة تحت النجوم'],
+          reply: 'هدية خيالية انحجزت باسمك… والواقع بإذن الله أجمل.'
+        }
+      ];
+
+      const defaultState = {
+        page: 1,
+        candlesBlown: [false, false, false],
+        gameDeck: [],
+        gameIndex: 0,
+        gameDone: false,
+        openedLetters: [],
+        capsule: { wish: '', dream: '', future: '' },
+        mutedSfx: false
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return structuredClone(defaultState);
+          const parsed = JSON.parse(raw);
+          return {
+            ...defaultState,
+            ...parsed,
+            candlesBlown: Array.isArray(parsed.candlesBlown) ? parsed.candlesBlown.slice(0, 3) : [false, false, false],
+            openedLetters: Array.isArray(parsed.openedLetters) ? parsed.openedLetters : [],
+            capsule: { ...defaultState.capsule, ...(parsed.capsule || {}) }
+          };
+        } catch {
+          return structuredClone(defaultState);
+        }
+      }
+
+      const state = loadState();
+      function saveState() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+      }
+
+      // Toast
+      const toastEl = document.getElementById('toast');
+      let toastTimer;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2400);
+      }
+
+      // Web Audio API (no external files, strictly user-triggered)
+      const AudioEngine = (() => {
+        let ctx = null;
+        let musicPlaying = false;
+        let musicTimer = null;
+        let noteIdx = 0;
+        const notes = [261.63, 329.63, 392.0, 493.88, 523.25, 440.0, 392.0, 329.63];
+
+        function ensureCtx() {
+          if (!ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) ctx = new AudioCtx();
+          }
+          if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+          return ctx;
+        }
+
+        function playTone(freq, duration = 0.25, type = 'sine', gainVal = 0.08) {
+          if (state.mutedSfx) return;
+          const c = ensureCtx();
+          if (!c) return;
+          const now = c.currentTime;
+          const osc = c.createOscillator();
+          const gain = c.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          osc.connect(gain);
+          gain.connect(c.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.03);
+        }
+
+        function sfxOpen() { playTone(587.33, 0.22, 'triangle', 0.07); setTimeout(() => playTone(880, 0.28, 'sine', 0.06), 90); }
+        function sfxBlow() { playTone(320, 0.35, 'sine', 0.06); setTimeout(() => playTone(659.25, 0.45, 'triangle', 0.07), 120); }
+        function sfxClick() { playTone(520, 0.12, 'sine', 0.05); }
+
+        function toggleMusic() {
+          const c = ensureCtx();
+          const btn = document.getElementById('music-btn');
+          if (!musicPlaying) {
+            if (!c) return;
+            musicPlaying = true;
+            btn.classList.add('active');
+            btn.setAttribute('aria-pressed', 'true');
+            btn.textContent = '⏸ إيقاف الموسيقى';
+            const step = () => {
+              if (!musicPlaying) return;
+              const freq = notes[noteIdx % notes.length];
+              noteIdx++;
+              const now = c.currentTime;
+              const osc = c.createOscillator();
+              const gain = c.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(freq, now);
+              gain.gain.setValueAtTime(0.0001, now);
+              gain.gain.linearRampToValueAtTime(0.035, now + 0.5);
+              gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.6);
+              osc.connect(gain);
+              gain.connect(c.destination);
+              osc.start(now);
+              osc.stop(now + 2.7);
+              musicTimer = setTimeout(step, 1750);
+            };
+            step();
+            showToast('تم تشغيل الموسيقى الهادئة');
+          } else {
+            musicPlaying = false;
+            clearTimeout(musicTimer);
+            btn.classList.remove('active');
+            btn.setAttribute('aria-pressed', 'false');
+            btn.textContent = '🎵 موسيقى';
+            showToast('تم إيقاف الموسيقى');
+          }
+        }
+
+        return { sfxOpen, sfxBlow, sfxClick, toggleMusic };
+      })();
+
+      document.getElementById('music-btn').addEventListener('click', AudioEngine.toggleMusic);
+      const sfxBtn = document.getElementById('sfx-btn');
+      function syncSfxBtn() {
+        sfxBtn.setAttribute('aria-pressed', String(state.mutedSfx));
+        sfxBtn.textContent = state.mutedSfx ? '🔇 مكتوم' : '🔊 صوت';
+        sfxBtn.classList.toggle('active', state.mutedSfx);
+      }
+      sfxBtn.addEventListener('click', () => {
+        state.mutedSfx = !state.mutedSfx;
+        saveState();
+        syncSfxBtn();
+        showToast(state.mutedSfx ? 'تم كتم المؤثرات الصوتية' : 'تم تفعيل المؤثرات الصوتية');
+      });
+      syncSfxBtn();
+
+      // Progress Dots
+      const progressTrack = document.getElementById('progress-track');
+      for (let i = 1; i <= TOTAL_PAGES; i++) {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.className = 'step-dot';
+        dot.setAttribute('aria-label', `الانتقال إلى المرحلة ${i}`);
+        dot.addEventListener('click', () => {
+          AudioEngine.sfxClick();
+          goToPage(i);
+        });
+        progressTrack.appendChild(dot);
+      }
+
+      // Navigation
+      const pages = Array.from(document.querySelectorAll('.page'));
+      const stageBadge = document.getElementById('stage-badge');
+      const backBtn = document.getElementById('back-btn');
+
+      function goToPage(num, burst = false) {
+        const target = Math.max(1, Math.min(TOTAL_PAGES, num));
+        const currentEl = document.getElementById(`page-${state.page}`);
+        const nextEl = document.getElementById(`page-${target}`);
+        state.page = target;
+        saveState();
+
+        pages.forEach((p) => {
+          if (p !== nextEl) {
+            p.classList.remove('visible');
+            setTimeout(() => { if (!p.classList.contains('visible')) p.classList.remove('active'); }, 260);
+          }
+        });
+
+        nextEl.classList.add('active');
+        requestAnimationFrame(() => requestAnimationFrame(() => nextEl.classList.add('visible')));
+
+        stageBadge.textContent = `المرحلة ${target} من ${TOTAL_PAGES}`;
+        backBtn.style.visibility = target === 1 ? 'hidden' : 'visible';
+
+        progressTrack.querySelectorAll('.step-dot').forEach((dot, idx) => {
+          const step = idx + 1;
+          dot.classList.toggle('active', step === target);
+          dot.classList.toggle('done', step < target);
+        });
+
+        if (target === 1) {
+          setTimeout(() => document.getElementById('hero-box').classList.add('hero-show'), 120);
+        }
+        if (target === 6) {
+          startHeartAnimation();
+          spawnConfetti(85);
+        }
+        if (burst) spawnConfetti(70);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      backBtn.addEventListener('click', () => {
+        AudioEngine.sfxClick();
+        goToPage(state.page - 1);
+      });
+      document.querySelectorAll('.next-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          AudioEngine.sfxClick();
+          goToPage(state.page + 1);
+        });
+      });
+
+      document.getElementById('enter-btn').addEventListener('click', () => {
+        AudioEngine.sfxOpen();
+        goToPage(2, true);
+      });
+
+      // Page 2: Candles
+      const candleEls = Array.from(document.querySelectorAll('.candle'));
+      const cakeSection = document.getElementById('cake-section');
+      const cakeStatus = document.getElementById('cake-status');
+      const relightBtn = document.getElementById('relight-btn');
+
+      function syncCandles() {
+        let blownCount = 0;
+        candleEls.forEach((c, i) => {
+          const isBlown = Boolean(state.candlesBlown[i]);
+          c.classList.toggle('blown', isBlown);
+          if (isBlown) blownCount++;
+        });
+        if (blownCount === candleEls.length) {
+          cakeSection.classList.add('lit-wish');
+          cakeStatus.textContent = 'أمنيتك صارت في السماء… كل عام وأنتِ بخير يا حنين ✨';
+          relightBtn.style.display = 'inline-flex';
+        } else {
+          cakeSection.classList.remove('lit-wish');
+          cakeStatus.textContent = `اضغطي على الشموع لإطفاؤها (${blownCount}/${candleEls.length}) 🕯️`;
+          relightBtn.style.display = 'none';
+        }
+      }
+
+      candleEls.forEach((candle, idx) => {
+        candle.addEventListener('click', () => {
+          if (state.candlesBlown[idx]) return;
+          state.candlesBlown[idx] = true;
+          saveState();
+          AudioEngine.sfxBlow();
+          syncCandles();
+          if (state.candlesBlown.every(Boolean)) spawnConfetti(120);
+        });
+      });
+
+      relightBtn.addEventListener('click', () => {
+        state.candlesBlown = [false, false, false];
+        saveState();
+        syncCandles();
+      });
+
+      // Page 3: Secret Box Game
+      const boxesGrid = document.getElementById('boxes-grid');
+      const challengePanel = document.getElementById('challenge-panel');
+      const gameProgress = document.getElementById('game-progress');
+      const gameComplete = document.getElementById('game-complete');
+
+      function buildDeck() {
+        const indices = [0, 1, 2, 3, 4];
+        for (let i = indices.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [indices[i], indices[j]] = [indices[j], indices[i]];
+        }
+        state.gameDeck = indices;
+        state.gameIndex = 0;
+        state.gameDone = false;
+        saveState();
+      }
+
+      if (!Array.isArray(state.gameDeck) || state.gameDeck.length !== 5) buildDeck();
+
+      function renderGameUI() {
+        gameProgress.textContent = `التحدي ${Math.min(state.gameIndex, 5)} من 5`;
+        const boxes = boxesGrid.querySelectorAll('.gift-box');
+        boxes.forEach((b) => (b.disabled = state.gameDone));
+        gameComplete.style.display = state.gameDone ? 'block' : 'none';
+        if (state.gameDone) {
+          challengePanel.innerHTML = '<p style="color:var(--champagne);">أتممتِ جميع التحديات الخمسة بنجاح ✨</p>';
+        }
+      }
+
+      boxesGrid.addEventListener('click', (e) => {
+        const box = e.target.closest('.gift-box');
+        if (!box || state.gameDone) return;
+        AudioEngine.sfxOpen();
+        const ch = CHALLENGES[state.gameDeck[state.gameIndex]];
+        challengePanel.innerHTML = `
+          <div style="color:var(--champagne); font-weight:600;">${ch.prompt}</div>
+          <div class="mini-choices"></div>
+          <div class="challenge-reply" style="color:var(--rose);"></div>
+        `;
+        const choicesWrap = challengePanel.querySelector('.mini-choices');
+        const replyEl = challengePanel.querySelector('.challenge-reply');
+
+        ch.options.forEach((opt) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'chip-btn';
+          btn.textContent = opt;
+          btn.addEventListener('click', () => {
+            AudioEngine.sfxClick();
+            replyEl.textContent = ch.reply;
+            choicesWrap.querySelectorAll('button').forEach((b) => (b.disabled = true));
+            state.gameIndex += 1;
+            if (state.gameIndex >= 5) {
+              state.gameDone = true;
+              spawnConfetti(110);
+            }
+            saveState();
+            renderGameUI();
+          });
+          choicesWrap.appendChild(btn);
+        });
+      });
+
+      document.getElementById('reset-game-btn').addEventListener('click', () => {
+        AudioEngine.sfxClick();
+        buildDeck();
+        challengePanel.innerHTML = '<p style="color:var(--muted);">اختاري أحد الصناديق الثلاثة لتبدئي رحلة التحديات الخمسة.</p>';
+        renderGameUI();
+      });
+
+      // Page 4: Letters
+      const lettersGrid = document.getElementById('letters-grid');
+      const modalBackdrop = document.getElementById('letter-modal');
+      const modalTitle = document.getElementById('modal-title');
+      const modalText = document.getElementById('modal-text');
+
+      function renderLetters() {
+        lettersGrid.innerHTML = '';
+        LETTERS.forEach((item, idx) => {
+          const opened = state.openedLetters.includes(idx);
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = `letter-card ${opened ? 'opened' : ''}`;
+          card.innerHTML = `
+            <div class="letter-num">${item.num}</div>
+            <div class="letter-heading">${item.title}</div>
+            <span class="letter-status">${opened ? '✓ تمت قراءتها' : '✉ اضغطي لفتح الرسالة'}</span>
+          `;
+          card.addEventListener('click', () => {
+            AudioEngine.sfxOpen();
+            if (!state.openedLetters.includes(idx)) {
+              state.openedLetters.push(idx);
+              saveState();
+              renderLetters();
+            }
+            modalTitle.textContent = `${item.num} — ${item.title}`;
+            modalText.textContent = item.body;
+            modalBackdrop.classList.add('open');
+          });
+          lettersGrid.appendChild(card);
+        });
+      }
+
+      document.getElementById('close-modal-btn').addEventListener('click', () => modalBackdrop.classList.remove('open'));
+      modalBackdrop.addEventListener('click', (e) => {
+        if (e.target === modalBackdrop) modalBackdrop.classList.remove('open');
+      });
+
+      // Page 5: Time Capsule (LocalStorage only)
+      const capsuleInputs = {
+        wish: document.getElementById('wish-input'),
+        dream: document.getElementById('dream-input'),
+        future: document.getElementById('future-input')
+      };
+      Object.entries(capsuleInputs).forEach(([k, el]) => {
+        el.value = state.capsule[k] || '';
+      });
+
+      document.querySelectorAll('.save-capsule-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.key;
+          state.capsule[key] = capsuleInputs[key].value.trim();
+          saveState();
+          AudioEngine.sfxClick();
+          const badge = document.getElementById(`status-${key}`);
+          badge.textContent = '✓ محفوظ محليًا في متصفحك';
+          showToast('تم حفظ رسالتك في كبسولة الزمن');
+        });
+      });
+
+      // Page 6: Replay
+      document.getElementById('replay-btn').addEventListener('click', () => {
+        AudioEngine.sfxOpen();
+        goToPage(1, true);
+      });
+
+      // Sky Canvas
+      const skyCanvas = document.getElementById('sky-canvas');
+      const skyCtx = skyCanvas.getContext('2d');
+      let stars = [];
+
+      function resizeSky() {
+        skyCanvas.width = window.innerWidth;
+        skyCanvas.height = window.innerHeight;
+        const count = Math.min(180, Math.floor((skyCanvas.width * skyCanvas.height) / 6500));
+        stars = Array.from({ length: count }, () => ({
+          x: Math.random() * skyCanvas.width,
+          y: Math.random() * skyCanvas.height,
+          r: Math.random() * 1.7 + 0.4,
+          a: Math.random(),
+          speed: (Math.random() * 0.015 + 0.005) * (Math.random() < 0.5 ? 1 : -1),
+          vy: Math.random() * 0.14 + 0.03
+        }));
+      }
+
+      function drawSky() {
+        skyCtx.clearRect(0, 0, skyCanvas.width, skyCanvas.height);
+        for (const s of stars) {
+          s.a += s.speed;
+          if (s.a > 1 || s.a < 0.15) s.speed *= -1;
+          s.y -= s.vy;
+          if (s.y < -4) { s.y = skyCanvas.height + 4; s.x = Math.random() * skyCanvas.width; }
+          skyCtx.beginPath();
+          skyCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          skyCtx.fillStyle = `rgba(248, 245, 240, ${Math.max(0.1, Math.min(1, s.a))})`;
+          skyCtx.fill();
+        }
+        requestAnimationFrame(drawSky);
+      }
+
+      // Confetti Canvas
+      const confCanvas = document.getElementById('confetti-canvas');
+      const confCtx = confCanvas.getContext('2d');
+      let confetti = [];
+      const confColors = ['#ebd2a4', '#f2bfd2', '#b8a4e8', '#f8f5f0', '#ffd27d'];
+
+      function resizeConf() {
+        confCanvas.width = window.innerWidth;
+        confCanvas.height = window.innerHeight;
+      }
+
+      function spawnConfetti(amount = 80) {
+        for (let i = 0; i < amount; i++) {
+          confetti.push({
+            x: Math.random() * confCanvas.width,
+            y: -20 - Math.random() * 120,
+            w: Math.random() * 9 + 4,
+            h: Math.random() * 5 + 3,
+            color: confColors[Math.floor(Math.random() * confColors.length)],
+            vy: Math.random() * 2.8 + 1.6,
+            vx: (Math.random() - 0.5) * 2.2,
+            rot: Math.random() * Math.PI * 2,
+            vr: (Math.random() - 0.5) * 0.14
+          });
+        }
+      }
+
+      function drawConfetti() {
+        confCtx.clearRect(0, 0, confCanvas.width, confCanvas.height);
+        confetti = confetti.filter((p) => p.y < confCanvas.height + 30);
+        for (const p of confetti) {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vr;
+          confCtx.save();
+          confCtx.translate(p.x, p.y);
+          confCtx.rotate(p.rot);
+          confCtx.fillStyle = p.color;
+          confCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          confCtx.restore();
+        }
+        requestAnimationFrame(drawConfetti);
+      }
+
+      // Page 6 Heart Constellation
+      const heartCanvas = document.getElementById('heart-canvas');
+      const heartCtx = heartCanvas.getContext('2d');
+      let heartStarted = false;
+
+      function startHeartAnimation() {
+        if (heartStarted) return;
+        heartStarted = true;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = heartCanvas.getBoundingClientRect();
+        heartCanvas.width = rect.width * dpr;
+        heartCanvas.height = rect.height * dpr;
+        heartCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const cx = rect.width / 2;
+        const cy = rect.height / 2 + 8;
+        const scale = Math.min(rect.width, rect.height) / 36;
+        const pts = [];
+        for (let i = 0; i < 64; i++) {
+          const t = (i / 64) * Math.PI * 2;
+          const x = 16 * Math.pow(Math.sin(t), 3);
+          const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+          pts.push({ x: cx + x * scale, y: cy + y * scale });
+        }
+
+        let visibleCount = 0;
+        const timer = setInterval(() => {
+          visibleCount = Math.min(pts.length, visibleCount + 2);
+          if (visibleCount >= pts.length) clearInterval(timer);
+        }, 45);
+
+        function renderHeart(time) {
+          heartCtx.clearRect(0, 0, rect.width, rect.height);
+          for (let i = 0; i < visibleCount; i++) {
+            const p = pts[i];
+            const pulse = 1.8 + Math.sin(time * 0.004 + i) * 0.9;
+            heartCtx.beginPath();
+            heartCtx.arc(p.x, p.y, pulse, 0, Math.PI * 2);
+            heartCtx.fillStyle = i % 2 === 0 ? '#ebd2a4' : '#f2bfd2';
+            heartCtx.shadowColor = '#f2bfd2';
+            heartCtx.shadowBlur = 10;
+            heartCtx.fill();
+          }
+          requestAnimationFrame(renderHeart);
+        }
+        requestAnimationFrame(renderHeart);
+      }
+
+      // Init
+      window.addEventListener('resize', () => { resizeSky(); resizeConf(); });
+      resizeSky();
+      resizeConf();
+      drawSky();
+      drawConfetti();
+      syncCandles();
+      renderGameUI();
+      renderLetters();
+
+      window.addEventListener('load', () => {
+        setTimeout(() => {
+          document.getElementById('preloader').classList.add('hidden');
+          goToPage(state.page || 1);
+        }, 550);
+      });
+    })();
+  </script>
+</body>
+</html>
